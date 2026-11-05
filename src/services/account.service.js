@@ -38,11 +38,27 @@ async function getAllAccount(userId) {
     }
     let account;
     try {
-        account = await accountModel.findOne({
-            user
+        account = await accountModel.find({ userId });
+    }
+
+    catch (err) {
+
+        throw err;
+    }
 
 
-        })
+    return account;
+}
+
+
+async function getAccount(userId,accountNum) {
+    const user = await userModel.findById(userId);
+    if (!user) {
+        throw new AppError("Invalid user", 401)
+    }
+    let account;
+    try {
+        account = await accountModel.findOne({ userId,accountNum });
     }
 
     catch (err) {
@@ -56,4 +72,6 @@ async function getAllAccount(userId) {
 
 
 
-module.exports = { createAccount,getAllAccount }
+
+
+module.exports = { createAccount,getAllAccount,getAccount }

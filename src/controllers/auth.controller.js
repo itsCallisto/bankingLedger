@@ -3,7 +3,7 @@ const authService = require("../services/auth.service")
 
 async function reguser(req, res, next) {
     try {
-        const { user} = await authService.registerUser(req.body);
+        const { user,token} = await authService.registerUser(req.body);
         res.cookie("token", token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
@@ -16,6 +16,8 @@ async function reguser(req, res, next) {
     }
     catch (err) {
         next(err)
+
+
     }
 }
 
