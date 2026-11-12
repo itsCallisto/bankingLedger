@@ -13,7 +13,14 @@ const router = express.Router();
 router.post(
     "/transfer",
     authMiddleware.authUser,
-    transactionController
+    transactionController.transferController
 );
+
+router.post(
+    "/transfer/:transactionId",
+    authMiddleware.authUser,
+    transactionController.transferController
+);
+router.get("/",authMiddleware.authUser,transactionController.getAlltransactionController);
 
 module.exports = router;

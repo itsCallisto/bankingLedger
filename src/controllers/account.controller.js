@@ -1,4 +1,3 @@
-
 const accountService = require("../services/account.service")
 async function createAccountController(req, res, next) {
 
@@ -51,4 +50,30 @@ async function getAccountController(req, res, next) {
     }
 }
 
-module.exports = { createAccountController, getAllAccountController, getAccountController }
+async function getBalanceController(req, res, next) {
+    try {
+        const { accountNum } = req.params;
+        const userId = req.user.userId;
+
+        const account = await accountService.getBalance(
+            userId,
+            accountNum
+        );
+
+        const balance = {
+            accountNumber: account.accountNumber,
+            availableBalancePaise: account.balancePaise,
+            currency: account.currency
+        };
+
+        return res.status(200).json({
+            message: "Balance fetched successfully",
+            balance
+        });
+
+    } catch (err) {
+        next(err);
+    }
+}
+
+module.exports = { createAccountController, getAllAccountController, getAccountController,getBalanceController }

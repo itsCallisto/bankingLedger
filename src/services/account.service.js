@@ -51,14 +51,14 @@ async function getAllAccount(userId) {
 }
 
 
-async function getAccount(userId,accountNum) {
+async function getAccount(userId, accountNum) {
     const user = await userModel.findById(userId);
     if (!user) {
         throw new AppError("Invalid user", 401)
     }
     let account;
     try {
-        account = await accountModel.findOne({ userId,accountNum });
+        account = await accountModel.findOne({ userId, accountNum });
     }
 
     catch (err) {
@@ -71,7 +71,24 @@ async function getAccount(userId,accountNum) {
 }
 
 
+async function getBalance(userId, accountNum) {
+
+    const account = await accountModel.findOne({
+        userId,
+        accountNumber: accountNum,
+        accountType: "CUSTOMER"
+    }).select("accountNumber balancePaise currency");
+
+    if (!account) {
+        throw new AppError("Account not found", 404);
+    }
+
+
+    
+    return account;
+}
 
 
 
-module.exports = { createAccount,getAllAccount,getAccount }
+
+module.exports = { createAccount, getAllAccount, getAccount,getBalance }
