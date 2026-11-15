@@ -114,6 +114,7 @@ async function transfer({
                 [
                     {
                         transactionId: crypto.randomUUID(),
+                        initiatedBy: userId,
                         type: "TRANSFER",
                         amountPaise,
                         currency: sender.currency,
@@ -156,13 +157,17 @@ async function transfer({
 }
 
 async function getTransactioninfo(userId, transactionId) {
-
+    const accounts = await accountModel.find({
+        userId,
+        accountType: "CUSTOMER"
+    }).select("_id");
+    const accountIds = accounts.map(account => account._id)
     const transactioninfo = await transactionModel.findOne({
         transactionId,
-         $or: [
-        { sourceAccountId: { $in: userId } },
-        { destinationAccountId: { $in: userId } }
-    ]
+        $or: [
+            { sourceAccountId: { $in: accountIds } },
+            { destinationAccountId: { $in: accountIds } }
+        ]
     }).select("sourceAccountId destinationAccountId amountPaise status type");
     if (!transactioninfo) {
         throw new AppError("No transaction record found", 401)
@@ -172,10 +177,47 @@ async function getTransactioninfo(userId, transactionId) {
 
 }
 
-async function getAllTransactions( userId,page,limit){
-    const transactioninfo = await transactionModel.findOne({
-        
-    })
+async function getAllTransactions(userId, page, limit) {
+    const accounts = await accountModel.find({
+        userId,
+        accountType: "CUSTOMER"
+    }).select("_id");
+    const accountIds = accounts.map(account => account._id)
+    const query = {
+       
+        $or: [
+            { sourceAccountId: { $in: accountIds } },
+            { destinationAccountId: { $in: accountIds } }
+        ]
+    };
+   
+    const skip = (page-1) * limit;
+
+
+
+   const [transactions,totalRecords] = await Promise.all([
+    transactionModel.find(query)
+    .select("sourceAccountId destinationAccountId amountPaise status type currency createdAt")
+    .sort({createdAt : -1, _id:-1})
+    .skip(skip)
+    .limit(limit),
+
+    transactionModel.countDocuments(query)
+
+   ])
+    const totalPages = Math.cell(totalRecords /limit);
+   return{
+    pagination:{
+        currentPage: page,
+        limit,
+        totalRecords,
+        totalPages,
+        hasNextPage: page<totalPages,
+        hasPreviousPage: page>1
+    },
+    transactions
+   };
+
 }
 
 module.exports = { transfer, getTransactioninfo };

@@ -14,6 +14,11 @@ const transactionSchema = new mongoose.Schema(
             enum: ["DEPOSIT", "WITHDRAWAL", "TRANSFER"],
             required: true
         },
+        initiatedBy:{
+            type:mongoose.Schema.Types.ObjectId,
+            ref:"user",
+            required:true
+        },
 
         amountPaise: {
             type: Number,
@@ -65,7 +70,7 @@ const transactionSchema = new mongoose.Schema(
 
 // Prevent duplicate transaction processing keys.
 transactionSchema.index(
-    { idempotencyKey: 1 },
+    { initiatedBy: 1,idempotencyKey: 1 },
     { unique: true }
 );
 
