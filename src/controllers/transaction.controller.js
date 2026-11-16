@@ -69,11 +69,11 @@ async function getAlltransactionController(req, res, next) {
 
         const userId = req.user.userId;
 
-        const result = await transactionService.getAllTransactions({
+        const result = await transactionService.getAllTransactions(
             userId,
             page,
             limit
-        });
+        );
 
         return res.status(200).json({
             message: "Transactions fetched successfully",

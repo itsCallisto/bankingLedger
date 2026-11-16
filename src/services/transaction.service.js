@@ -205,7 +205,7 @@ async function getAllTransactions(userId, page, limit) {
     transactionModel.countDocuments(query)
 
    ])
-    const totalPages = Math.cell(totalRecords /limit);
+    const totalPages = Math.ceil(totalRecords /limit);
    return{
     pagination:{
         currentPage: page,
@@ -220,4 +220,4 @@ async function getAllTransactions(userId, page, limit) {
 
 }
 
-module.exports = { transfer, getTransactioninfo };
+module.exports = { transfer, getTransactioninfo,getAllTransactions };
