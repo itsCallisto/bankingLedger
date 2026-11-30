@@ -5,6 +5,41 @@ const accountModel = require("../models/account.model");
 const transactionModel = require("../models/transaction.model");
 const AppError = require("../utils/appError");
 
+
+
+
+function generateRequestHash({
+    fromAccount,
+    toAccount,
+    amountPaise
+}) {
+    const payload = JSON.stringify({
+        fromAccount,
+        toAccount,
+        amountPaise
+    });
+
+    return crypto
+        .createHash("sha256")
+        .update(payload)
+        .digest("hex");
+}
+
+async function findExistingTransaction(userId, idempotencyKey) {
+    return await transactionModel.findOne({
+        initiatedBy: userId,
+        idempotencyKey
+    });
+}
+
+function isIdempotencyDuplicateError(error) {
+    return (
+        error.code === 11000 &&
+        error.keyPattern?.initiatedBy === 1 &&
+        error.keyPattern?.idempotencyKey === 1
+    );
+}
+
 async function transfer({
     userId,
     fromAccount,
@@ -29,9 +64,16 @@ async function transfer({
         throw new AppError("Idempotency key is required", 400);
     }
 
+    const requestHash = generateRequestHash({
+        fromAccount,
+        toAccount,
+        amountPaise
+    });
+
     const session = await mongoose.startSession();
 
     let transaction;
+    let duplicateError = null;
 
     try {
 
@@ -70,6 +112,23 @@ async function transfer({
 
             if (sender.currency !== receiver.currency) {
                 throw new AppError("Currency mismatch", 400);
+            }
+
+            const existingTransaction = await transactionModel.findOne({
+                initiatedBy: userId,
+                idempotencyKey
+            }).session(session);
+
+            if (existingTransaction) {
+                if (existingTransaction.requestHash !== requestHash) {
+                    throw new AppError(
+                        "Idempotency key reused with different request",
+                        409
+                    );
+                }
+
+                transaction = existingTransaction;
+                return;
             }
 
 
@@ -117,6 +176,7 @@ async function transfer({
                         initiatedBy: userId,
                         type: "TRANSFER",
                         amountPaise,
+                        requestHash,
                         currency: sender.currency,
                         sourceAccountId: sender._id,
                         destinationAccountId: receiver._id,
@@ -144,16 +204,47 @@ async function transfer({
                         currency: sender.currency
                     }
                 ],
-                { session }
+                {
+                    session,
+                    ordered: true
+                }
             );
         });
 
         return transaction;
 
-    } finally {
 
+    }
+    catch (error) {
+
+        if (!isIdempotencyDuplicateError(error)) {
+            throw error;
+        }
+
+        duplicateError = error;
+
+    } finally {
         await session.endSession();
     }
+
+    if (duplicateError) {
+        const existingTransaction = await findExistingTransaction(
+            userId,
+            idempotencyKey
+        );
+
+        if (!existingTransaction) {
+            throw duplicateError;
+        }
+
+        if (existingTransaction.requestHash !== requestHash) {
+            throw new AppError("Idempotency key reused with different request", 409);
+        }
+
+        return existingTransaction;
+    }
+
+    return transaction;
 }
 
 async function getTransactioninfo(userId, transactionId) {
@@ -184,40 +275,40 @@ async function getAllTransactions(userId, page, limit) {
     }).select("_id");
     const accountIds = accounts.map(account => account._id)
     const query = {
-       
+
         $or: [
             { sourceAccountId: { $in: accountIds } },
             { destinationAccountId: { $in: accountIds } }
         ]
     };
-   
-    const skip = (page-1) * limit;
+
+    const skip = (page - 1) * limit;
 
 
 
-   const [transactions,totalRecords] = await Promise.all([
-    transactionModel.find(query)
-    .select("sourceAccountId destinationAccountId amountPaise status type currency createdAt")
-    .sort({createdAt : -1, _id:-1})
-    .skip(skip)
-    .limit(limit),
+    const [transactions, totalRecords] = await Promise.all([
+        transactionModel.find(query)
+            .select("sourceAccountId destinationAccountId amountPaise status type currency createdAt")
+            .sort({ createdAt: -1, _id: -1 })
+            .skip(skip)
+            .limit(limit),
 
-    transactionModel.countDocuments(query)
+        transactionModel.countDocuments(query)
 
-   ])
-    const totalPages = Math.ceil(totalRecords /limit);
-   return{
-    pagination:{
-        currentPage: page,
-        limit,
-        totalRecords,
-        totalPages,
-        hasNextPage: page<totalPages,
-        hasPreviousPage: page>1
-    },
-    transactions
-   };
+    ])
+    const totalPages = Math.ceil(totalRecords / limit);
+    return {
+        pagination: {
+            currentPage: page,
+            limit,
+            totalRecords,
+            totalPages,
+            hasNextPage: page < totalPages,
+            hasPreviousPage: page > 1 && page <= totalPages
+        },
+        transactions
+    };
 
 }
 
-module.exports = { transfer, getTransactioninfo,getAllTransactions };
+module.exports = { transfer, getTransactioninfo, getAllTransactions };

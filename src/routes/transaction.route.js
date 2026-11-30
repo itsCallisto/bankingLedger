@@ -16,10 +16,10 @@ router.post(
     transactionController.transferController
 );
 
-router.post(
+router.get(
     "/transfer/:transactionId",
     authMiddleware.authUser,
-    transactionController.transferController
+    transactionController.transferinfoController
 );
 router.get("/",authMiddleware.authUser,transactionController.getAlltransactionController);
 
