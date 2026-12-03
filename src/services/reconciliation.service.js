@@ -1,13 +1,13 @@
 const accountModel = require("../models/account.model");
 const AppError = require("../utils/appError");
-const ledgerModel = require("../models/ledger.model")
+const ledgerModel = require("../models/ledger.model");
 
 
 async function reconsileAccount(fromAccount, userId) {
     let totalCredits = 0;
     let totalDebits = 0;
     console.log("Account Number:", fromAccount);
-console.log("User ID:", userId);
+    console.log("User ID:", userId);
     const account = await accountModel.findOne({
         accountNumber: fromAccount,
         userId,
@@ -64,4 +64,4 @@ console.log("User ID:", userId);
 }
 
 
-module.exports = {reconsileAccount}
+module.exports = { reconsileAccount }

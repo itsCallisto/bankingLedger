@@ -3,7 +3,7 @@ const reconciliationService = require("../services/reconciliation.service");
 async function reconcileAccountController(req, res, next) {
     try {
         const accountNumber = req.params.accountNumber;
-        const userId = req.user._id; // Verify against your auth middleware
+       const userId = req.user.userId;
 
         const reconciliationData =
             await reconciliationService.reconsileAccount(accountNumber, userId);
