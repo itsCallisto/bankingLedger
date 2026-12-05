@@ -1,10 +1,19 @@
 const express = require("express");
-const reconsileAccount = require("../controllers/reconsilation.controller")
-const authMiddleware = require("../middlewares/auth.middleware")
+const reconciliationController = require("../controllers/reconsilation.controller");
+const authMiddleware = require("../middlewares/auth.middleware");
+
 const router = express.Router();
 
-router.get("/:accountNumber", authMiddleware.authUser, reconsileAccount.reconcileAccountController);
+router.post(
+    "/transaction/reconcile",
+    authMiddleware.authUser,
+    reconciliationController.reconcileTransactionController
+);
 
-router.get("/tranaction", authMiddleware.authUser, reconsileAccount.reconcileTransactionController);
+router.get(
+    "/:accountNumber",
+    authMiddleware.authUser,
+    reconciliationController.reconcileAccountController
+);
 
 module.exports = router;

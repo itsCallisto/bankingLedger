@@ -18,17 +18,19 @@ async function reconcileAccountController(req, res, next) {
     }
 }
 
-async function reconcileTransactionController(req, next, next) {
+async function reconcileTransactionController(req, res, next) {
     try {
-        const {transactionId} = req.body;
+        const { transactionId } = req.body;
         const userId = req.user.userId;
 
-        const reconciliationTransactionData =
-            await reconciliationService.reconcileTransaction(transactionId, userId);
+        const result = await reconciliationService.reconcileTransaction(
+            transactionId,
+            userId
+        );
 
         return res.status(200).json({
             message: "Reconciliation data fetched successfully",
-            data: reconciliationTransactionData
+            data: result
         });
 
     } catch (error) {

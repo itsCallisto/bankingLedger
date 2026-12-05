@@ -72,7 +72,7 @@ const transactionSchema = new mongoose.Schema(
     }
 );
 
-// Prevent duplicate transaction processing keys.
+
 transactionSchema.index(
     { initiatedBy: 1, idempotencyKey: 1 },
     { unique: true }

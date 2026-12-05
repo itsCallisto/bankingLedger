@@ -86,8 +86,11 @@ async function reconcileTransaction(transactionId, userId) {
     if (!account) {
         throw new AppError("Authentifiaction error", 404);
     }
+    console.log("Authenticated userId:", userId);
+    console.log("Source account:", transaction.sourceAccountId);
+    console.log("Destination account:", transaction.destinationAccountId);
 
-    let entries=[];
+    let entries = [];
     if (transaction.status === "COMPLETED") {
         entries = await ledgerModel.find({
             transactionRef: transaction._id
@@ -148,12 +151,12 @@ async function reconcileTransaction(transactionId, userId) {
 
     }
 
-    else{
+    else {
         return {
-             transactionId: transaction.transactionId,
-             status: "NOT_ELIGIBLE",
-             transactionStatus: transaction.status,
-             issues
+            transactionId: transaction.transactionId,
+            status: "NOT_ELIGIBLE",
+            transactionStatus: transaction.status,
+            issues
         }
     }
 
