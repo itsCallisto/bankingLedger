@@ -3,7 +3,7 @@ async function createAccountController(req, res, next) {
 
     try {
         const userId = req.user.userId;
-        const { account } = await accountService.createAccount(userId);
+        const account = await accountService.createAccount(userId);
         return res.status(201).json({
             message: "account creation is succesfull",
             account
@@ -19,8 +19,8 @@ async function createAccountController(req, res, next) {
 async function getAllAccountController(req, res, next) {
     try {
         const userId = req.user.userId;
-        const { account } = await accountService.getAllAccount(userId);
-        return res.status(201).json({
+        const account = await accountService.getAllAccount(userId);
+        return res.status(200).json({
             account
         })
     }
@@ -30,17 +30,17 @@ async function getAllAccountController(req, res, next) {
 }
 async function getAccountController(req, res, next) {
     try {
-        const { accountNum } = req.params;
+        const { accountNumber } = req.params;
         const userId = req.user.userId;
-        const account = await accountService.getAccount(userId, accountNum);
+        const account = await accountService.getAccount(userId, accountNumber);
         const accountResponse = {
             accountId: account._id,
             accountNumber: account.accountNumber,
-            balance: account.balance,
+            balancePaise: account.balancePaise,
             currency: account.currency,
             status: account.status
         };
-        return res.status(201).json({
+        return res.status(200).json({
             message: "Account fetched successfully",
             accountResponse
         })
@@ -52,17 +52,17 @@ async function getAccountController(req, res, next) {
 
 async function getBalanceController(req, res, next) {
     try {
-        const { accountNum } = req.params;
+        const { accountNumber } = req.params;
         const userId = req.user.userId;
 
         const account = await accountService.getBalance(
             userId,
-            accountNum
+            accountNumber
         );
 
         const balance = {
             accountNumber: account.accountNumber,
-            availableBalancePaise: account.balancePaise,
+            balancePaise: account.balancePaise,
             currency: account.currency
         };
 

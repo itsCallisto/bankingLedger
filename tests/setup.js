@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const connectDB = require("../src/config/db");
 
 beforeAll(async () => {
-    const uri = process.env.MONGO_URI_TEST;
+    const uri = await process.env.MONGO_URI_TEST;
 
     if (!uri) {
         throw new Error("MONGO_URI_TEST is missing");

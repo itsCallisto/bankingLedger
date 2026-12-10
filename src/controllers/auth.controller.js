@@ -31,7 +31,7 @@ async function loginuser(req, res, next) {
         })
 
         return res.status(201).json({
-            message: "Login successful",
+            message: "Login Successfull",
             user
         })
     }

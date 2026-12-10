@@ -51,14 +51,14 @@ async function getAllAccount(userId) {
 }
 
 
-async function getAccount(userId, accountNum) {
+async function getAccount(userId, accountNumber) {
     const user = await userModel.findById(userId);
     if (!user) {
         throw new AppError("Invalid user", 401)
     }
     let account;
     try {
-        account = await accountModel.findOne({ userId, accountNum });
+        account = await accountModel.findOne({ userId, accountNumber });
     }
 
     catch (err) {

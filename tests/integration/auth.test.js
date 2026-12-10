@@ -63,3 +63,75 @@ describe("POST /api/auth/register", () => {
     });
 })
 
+
+describe("POST /api/auth/login", () => {
+    const testEmail = "login-test@gmail.com";
+    beforeEach(async () => {
+        await userModel.deleteOne({ email: testEmail })
+        const hashedPassword = await bcrypt.hash("TestPassword123", 10);
+
+        await userModel.create({
+            email: testEmail,
+            name: "Login Test User",
+            password: hashedPassword
+        });
+    })
+    test("testing the login", async () => {
+        const response = await request(app)
+            .post("/api/auth/login")
+            .send({
+                email: testEmail,
+                password: "TestPassword123"
+
+            })
+        const tokenCookie = response.headers["set-cookie"]
+            .find(cookie => cookie.startsWith("token="));
+
+        const savedUser = await userModel.findOne({ email: testEmail });
+        expect(savedUser).not.toBeNull();
+        expect(tokenCookie).toBeDefined();
+
+        expect(tokenCookie).toContain("HttpOnly");
+        expect(tokenCookie).toContain("SameSite=Strict");
+        expect((response).status).toBe(201);
+        expect((response).body.message).toBe("Login Successfull");
+        expect(response.body.user).toHaveProperty("_id");
+        expect(response.body.user).toHaveProperty("name");
+        expect(response.body.user).toHaveProperty("email");
+        expect(response.body.user).not.toHaveProperty("password");
+        const isPasswordCorrect = await bcrypt.compare(
+            "TestPassword123",
+            savedUser.password
+        );
+
+
+        expect(isPasswordCorrect).toBe(true);
+
+        if (!savedUser) {
+            expect((response).status).toBe(400);
+            expect((response).body.message).toBe("Invalid Email or Password")
+        }
+
+
+
+
+
+
+    })
+
+    test("should reject login with an incorrect password", async () => {
+        const response = await request(app)
+            .post("/api/auth/login")
+            .send({
+                email: testEmail,
+                password: "WrongPassword123"
+            });
+
+        expect(response.status).toBe(400);
+        expect(response.body.message).toBe("Invalid Email or Password");
+    });
+    afterAll(async () => {
+        await userModel.deleteOne({ email: testEmail });
+    });
+})
+
